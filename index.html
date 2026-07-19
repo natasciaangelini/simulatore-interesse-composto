@@ -1,0 +1,1739 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#243b53">
+  <meta name="description" content="Simulatore didattico di interesse composto con versamenti ricorrenti e inflazione.">
+  <title>Simulatore di interesse composto</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #243b53;
+      --ink-strong: #102a43;
+      --muted: #5d7183;
+      --paper: #ffffff;
+      --page: #f8f8f5;
+      --line: #d9e2e8;
+      --line-strong: #b8c7d2;
+      --blue-soft: #b8d8e8;
+      --blue: #3f7792;
+      --mint: #b7dcc8;
+      --mint-strong: #39775b;
+      --apricot: #f2c6a0;
+      --apricot-strong: #a85d25;
+      --cream: #faf9f6;
+      --danger: #a33a3a;
+      --danger-soft: #fff2f1;
+      --focus: #8a5a16;
+      --shadow: 0 14px 36px rgba(36, 59, 83, 0.08);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 11px;
+      --content: 1180px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        radial-gradient(circle at 10% 4%, rgba(184, 216, 232, 0.36), transparent 30rem),
+        radial-gradient(circle at 96% 16%, rgba(183, 220, 200, 0.28), transparent 28rem),
+        var(--page);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select { font: inherit; }
+    button, select { cursor: pointer; }
+    button { touch-action: manipulation; }
+
+    :focus-visible {
+      outline: 3px solid rgba(138, 90, 22, 0.38);
+      outline-offset: 3px;
+    }
+
+    .skip-link {
+      position: fixed;
+      z-index: 1000;
+      top: 12px;
+      left: 12px;
+      transform: translateY(-150%);
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--ink-strong);
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .skip-link:focus { transform: translateY(0); }
+
+    .shell {
+      width: min(calc(100% - 32px), var(--content));
+      margin-inline: auto;
+    }
+
+    .hero {
+      padding: 52px 0 28px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 14px;
+      color: var(--mint-strong);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 28px;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--mint-strong);
+      content: "";
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      max-width: 780px;
+      margin-bottom: 15px;
+      color: var(--ink-strong);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.15rem, 6vw, 4.35rem);
+      font-weight: 600;
+      letter-spacing: -0.045em;
+      line-height: 0.98;
+    }
+
+    .hero-copy {
+      max-width: 720px;
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: clamp(1rem, 2vw, 1.16rem);
+    }
+
+    .trust-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      margin-top: 24px;
+      max-width: 780px;
+      padding: 13px 16px;
+      border: 1px solid #dfd4b5;
+      border-radius: 12px;
+      background: rgba(255, 252, 239, 0.82);
+      color: #65542d;
+      font-size: 0.9rem;
+    }
+
+    .trust-mark {
+      display: grid;
+      flex: 0 0 24px;
+      width: 24px;
+      height: 24px;
+      place-items: center;
+      border-radius: 50%;
+      background: #ece1bd;
+      font-weight: 900;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      margin: 38px 0 18px;
+    }
+
+    .section-heading h2 {
+      margin-bottom: 4px;
+      color: var(--ink-strong);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.65rem, 3vw, 2.35rem);
+      line-height: 1.12;
+    }
+
+    .section-heading p {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .reset-button {
+      min-height: 44px;
+      flex: 0 0 auto;
+      padding: 9px 15px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--ink);
+      font-weight: 750;
+    }
+
+    .reset-button:hover { background: #fff; border-color: var(--blue); }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .step-card,
+    .result-panel,
+    .chart-card,
+    .table-card,
+    .method-card {
+      border: 1px solid rgba(184, 199, 210, 0.78);
+      border-radius: var(--radius-lg);
+      background: rgba(255, 255, 255, 0.91);
+      box-shadow: var(--shadow);
+    }
+
+    .step-card {
+      position: relative;
+      overflow: hidden;
+      padding: 24px;
+    }
+
+    .step-card::after {
+      position: absolute;
+      top: -46px;
+      right: -36px;
+      width: 124px;
+      height: 124px;
+      border-radius: 50%;
+      background: var(--step-tint, rgba(184, 216, 232, 0.28));
+      content: "";
+      pointer-events: none;
+    }
+
+    .step-card:nth-child(2) { --step-tint: rgba(183, 220, 200, 0.34); }
+    .step-card:nth-child(3) { --step-tint: rgba(242, 198, 160, 0.31); }
+    .step-card:nth-child(4) { --step-tint: rgba(184, 216, 232, 0.25); }
+
+    .step-title {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 5px;
+      color: var(--ink-strong);
+      font-size: 1.08rem;
+    }
+
+    .step-number {
+      display: grid;
+      flex: 0 0 34px;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--ink);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 850;
+      letter-spacing: 0.04em;
+    }
+
+    .step-description {
+      margin: 0 0 20px 46px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 17px;
+    }
+
+    .field-grid.one { grid-template-columns: 1fr; }
+
+    .field {
+      min-width: 0;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+
+    label, .field-label {
+      color: var(--ink-strong);
+      font-size: 0.87rem;
+      font-weight: 760;
+    }
+
+    .help {
+      position: relative;
+      z-index: 5;
+      display: inline-grid;
+      flex: 0 0 24px;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      place-items: center;
+      border: 1px solid var(--line-strong);
+      border-radius: 50%;
+      background: #fff;
+      color: var(--muted);
+      font-family: Georgia, serif;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .help::after {
+      position: absolute;
+      z-index: 20;
+      right: -4px;
+      bottom: calc(100% + 9px);
+      width: min(260px, 72vw);
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--ink-strong);
+      color: #fff;
+      box-shadow: 0 8px 22px rgba(16, 42, 67, 0.24);
+      content: attr(data-tip);
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      font-size: 0.76rem;
+      font-weight: 500;
+      line-height: 1.4;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(4px);
+      transition: opacity 120ms ease, transform 120ms ease;
+    }
+
+    .help:hover::after,
+    .help:focus::after {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .control-wrap {
+      display: flex;
+      min-height: 48px;
+      align-items: stretch;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    .control-wrap:focus-within {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(63, 119, 146, 0.13);
+    }
+
+    .control-wrap.invalid {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(163, 58, 58, 0.09);
+    }
+
+    .affix {
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      background: #f3f6f7;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 750;
+    }
+
+    input, select {
+      min-width: 0;
+      width: 100%;
+      min-height: 46px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--ink-strong);
+      outline: 0;
+    }
+
+    input { padding: 10px 12px; font-variant-numeric: tabular-nums; }
+    select { padding: 9px 34px 9px 12px; background-color: #fff; }
+
+    select.standalone {
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+    }
+
+    input::placeholder { color: #8899a8; }
+    input:disabled, select:disabled { cursor: not-allowed; color: #82909b; background: #eef2f3; }
+
+    .field-note,
+    .field-error {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.76rem;
+      line-height: 1.35;
+    }
+
+    .field-note { color: var(--muted); }
+    .field-error { min-height: 1.05em; color: var(--danger); font-weight: 700; }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid var(--line-strong);
+      border-radius: 13px;
+      background: #f1f4f5;
+    }
+
+    .segmented label {
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .segmented input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+
+    .segmented span {
+      display: grid;
+      min-height: 40px;
+      padding: 7px 8px;
+      place-items: center;
+      border-radius: 9px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 760;
+      text-align: center;
+      transition: background 120ms ease, color 120ms ease, box-shadow 120ms ease;
+    }
+
+    .segmented input:checked + span {
+      background: #fff;
+      color: var(--ink-strong);
+      box-shadow: 0 2px 8px rgba(36, 59, 83, 0.12);
+    }
+
+    .segmented input:focus-visible + span {
+      outline: 3px solid rgba(138, 90, 22, 0.38);
+      outline-offset: 1px;
+    }
+
+    .validation-banner {
+      display: none;
+      margin-top: 16px;
+      padding: 12px 15px;
+      border: 1px solid #e5b6b2;
+      border-radius: 12px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .validation-banner.visible { display: block; }
+
+    .result-panel {
+      margin-top: 28px;
+      overflow: hidden;
+    }
+
+    .result-lead {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 1px;
+      background: var(--line);
+    }
+
+    .lead-block {
+      padding: clamp(24px, 5vw, 38px);
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .lead-block.real { background: #e4f1ea; color: var(--ink-strong); }
+
+    .result-kicker {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 0.75rem;
+      font-weight: 820;
+      letter-spacing: 0.1em;
+      opacity: 0.78;
+      text-transform: uppercase;
+    }
+
+    .lead-value {
+      display: block;
+      overflow-wrap: anywhere;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2rem, 6vw, 3.65rem);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+
+    .result-caption {
+      display: block;
+      margin-top: 10px;
+      font-size: 0.84rem;
+      opacity: 0.82;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--line);
+    }
+
+    .metric {
+      min-width: 0;
+      padding: 21px 20px;
+      background: #fff;
+    }
+
+    .metric-label {
+      display: block;
+      min-height: 2.4em;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .metric-value {
+      display: block;
+      margin-top: 7px;
+      overflow-wrap: anywhere;
+      color: var(--ink-strong);
+      font-size: clamp(1.1rem, 2.3vw, 1.42rem);
+      font-variant-numeric: tabular-nums;
+      font-weight: 820;
+      line-height: 1.15;
+    }
+
+    .interpretation {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      margin: 0;
+      padding: 16px 22px;
+      background: #f9fbfa;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .interpretation strong { color: var(--ink-strong); }
+
+    .dot {
+      flex: 0 0 9px;
+      width: 9px;
+      height: 9px;
+      margin-top: 0.45em;
+      border-radius: 50%;
+      background: var(--mint-strong);
+    }
+
+    .chart-card,
+    .table-card,
+    .method-card {
+      margin-top: 20px;
+      padding: clamp(20px, 4vw, 30px);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 22px;
+      margin-bottom: 20px;
+    }
+
+    .card-head h2,
+    .card-head h3 {
+      margin-bottom: 5px;
+      color: var(--ink-strong);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.35rem, 3vw, 1.85rem);
+      line-height: 1.15;
+    }
+
+    .card-head p { margin-bottom: 0; color: var(--muted); font-size: 0.85rem; }
+
+    .granularity {
+      flex: 0 0 190px;
+    }
+
+    .granularity label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .legend-button {
+      display: inline-flex;
+      min-height: 40px;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 0.77rem;
+      font-weight: 720;
+    }
+
+    .legend-button[aria-pressed="false"] { color: #738594; text-decoration: line-through; opacity: 0.72; }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      background: var(--swatch);
+    }
+
+    .legend-swatch.line {
+      height: 3px;
+      border-radius: 999px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 390px;
+      border: 1px solid #e3e9ed;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #fcfdfd 0%, #f7faf9 100%);
+    }
+
+    #chart {
+      display: block;
+      width: 100%;
+      height: 390px;
+      border-radius: 16px;
+      outline: none;
+      touch-action: pan-y;
+    }
+
+    #chart:focus-visible { box-shadow: inset 0 0 0 3px rgba(138, 90, 22, 0.35); }
+
+    .chart-tooltip {
+      position: absolute;
+      z-index: 10;
+      display: none;
+      width: min(250px, calc(100% - 24px));
+      padding: 12px 13px;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 12px;
+      background: rgba(16, 42, 67, 0.96);
+      color: #fff;
+      box-shadow: 0 12px 28px rgba(16, 42, 67, 0.25);
+      font-size: 0.76rem;
+      line-height: 1.45;
+      pointer-events: none;
+    }
+
+    .chart-tooltip.visible { display: block; }
+    .tooltip-title { margin-bottom: 7px; font-weight: 850; }
+    .tooltip-row { display: flex; justify-content: space-between; gap: 12px; }
+    .tooltip-row span:last-child { font-variant-numeric: tabular-nums; font-weight: 750; text-align: right; }
+
+    .chart-instruction {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-align: center;
+    }
+
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .summary-table th,
+    .summary-table td {
+      padding: 13px 12px;
+      border-bottom: 1px solid #e5eaee;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .summary-table tr:last-child th,
+    .summary-table tr:last-child td { border-bottom: 0; }
+
+    .summary-table th {
+      width: 52%;
+      color: var(--muted);
+      font-size: 0.83rem;
+      font-weight: 650;
+    }
+
+    .summary-table td {
+      color: var(--ink-strong);
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 780;
+      text-align: right;
+    }
+
+    details.method-card { padding: 0; overflow: hidden; }
+
+    details.method-card summary {
+      display: flex;
+      min-height: 64px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 18px 24px;
+      color: var(--ink-strong);
+      cursor: pointer;
+      font-weight: 820;
+      list-style: none;
+    }
+
+    details.method-card summary::-webkit-details-marker { display: none; }
+    details.method-card summary::after {
+      display: grid;
+      flex: 0 0 30px;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border-radius: 50%;
+      background: #edf2f4;
+      content: "+";
+      font-size: 1.2rem;
+    }
+
+    details[open].method-card summary::after { content: "−"; }
+
+    .method-content {
+      padding: 0 24px 23px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .method-content h3 { margin: 20px 0 7px; color: var(--ink-strong); font-size: 0.96rem; }
+    .method-content ul { margin: 8px 0 0; padding-left: 20px; }
+    .method-content li + li { margin-top: 6px; }
+
+    .formula {
+      display: block;
+      overflow-wrap: anywhere;
+      margin: 8px 0;
+      padding: 10px 12px;
+      border-left: 4px solid var(--blue-soft);
+      border-radius: 5px;
+      background: #f2f6f8;
+      color: var(--ink-strong);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.79rem;
+    }
+
+    footer {
+      padding: 30px 0 44px;
+      color: var(--muted);
+      font-size: 0.77rem;
+      text-align: center;
+    }
+
+    .visually-hidden {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+
+    .results-invalid [data-result],
+    .results-invalid [data-table-value] { color: #8494a0; }
+
+    @media (max-width: 820px) {
+      .hero { padding-top: 38px; }
+      .steps { grid-template-columns: 1fr; }
+      .result-lead { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .card-head { flex-direction: column; }
+      .granularity { width: 100%; flex-basis: auto; }
+    }
+
+    @media (max-width: 560px) {
+      .shell { width: min(calc(100% - 20px), var(--content)); }
+      .hero { padding: 30px 0 18px; }
+      .trust-note { font-size: 0.82rem; }
+      .section-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+      .reset-button { width: 100%; }
+      .step-card { padding: 20px 16px; border-radius: 19px; }
+      .step-description { margin-left: 0; }
+      .field-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .metrics { grid-template-columns: 1fr 1fr; }
+      .metric { padding: 17px 14px; }
+      .metric-label { min-height: 3.5em; }
+      .chart-card, .table-card { padding: 18px 13px; border-radius: 19px; }
+      .chart-wrap { min-height: 340px; }
+      #chart { height: 340px; }
+      .legend-button { flex: 1 1 145px; justify-content: center; }
+      .summary-table, .summary-table tbody { display: block; width: 100%; }
+      .summary-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 11px 2px; border-bottom: 1px solid #e5eaee; }
+      .summary-table tr:last-child { border-bottom: 0; }
+      .summary-table th, .summary-table td { display: block; width: auto; padding: 0; border: 0; }
+      .summary-table td { max-width: 48vw; overflow-wrap: anywhere; }
+      details.method-card summary { padding-inline: 17px; }
+      .method-content { padding-inline: 17px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .reset-button, .help, .chart-instruction { display: none !important; }
+      .step-card, .result-panel, .chart-card, .table-card, .method-card { box-shadow: none; break-inside: avoid; }
+      .shell { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#simulatore">Vai al simulatore</a>
+
+  <header class="hero shell">
+    <p class="eyebrow">Educazione finanziaria</p>
+    <h1>Quanto può crescere il tuo capitale?</h1>
+    <p class="hero-copy">Costruisci il piano un passo alla volta. Il simulatore distingue ciò che versi dagli interessi e traduce il risultato nel potere d’acquisto di oggi.</p>
+    <div class="trust-note" role="note">
+      <span class="trust-mark" aria-hidden="true">i</span>
+      <span>Questa è una simulazione matematica basata su un rendimento costante ipotizzato. Non costituisce consulenza finanziaria né una garanzia di rendimento.</span>
+    </div>
+  </header>
+
+  <main id="simulatore" class="shell">
+    <div class="section-heading">
+      <div>
+        <h2>Imposta il tuo scenario</h2>
+        <p>I risultati si aggiornano mentre modifichi i valori.</p>
+      </div>
+      <button class="reset-button" id="resetButton" type="button">Ripristina valori iniziali</button>
+    </div>
+
+    <form id="calculatorForm" novalidate>
+      <div class="steps">
+        <section class="step-card" aria-labelledby="step1-title">
+          <h3 class="step-title" id="step1-title"><span class="step-number">01</span>Quanto investi</h3>
+          <p class="step-description">Parti dal capitale già disponibile e indica l’importo che vuoi aggiungere nel tempo.</p>
+          <div class="field-grid">
+            <div class="field">
+              <div class="label-row">
+                <label for="initialCapital">Capitale iniziale</label>
+                <button class="help" type="button" aria-label="Informazioni sul capitale iniziale" data-tip="Somma disponibile al momento iniziale, prima che inizi il piano.">i</button>
+              </div>
+              <div class="control-wrap" data-wrap="initialCapital">
+                <span class="affix" aria-hidden="true">€</span>
+                <input id="initialCapital" name="initialCapital" type="number" value="10000" min="0" max="1000000000000" step="0.01" inputmode="decimal" aria-describedby="initialCapital-error">
+              </div>
+              <span class="field-error" id="initialCapital-error" aria-live="polite"></span>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="recurringContribution">Versamento ricorrente</label>
+                <button class="help" type="button" aria-label="Informazioni sul versamento ricorrente" data-tip="Importo aggiunto solo alle scadenze previste dalla frequenza scelta.">i</button>
+              </div>
+              <div class="control-wrap" data-wrap="recurringContribution">
+                <span class="affix" aria-hidden="true">€</span>
+                <input id="recurringContribution" name="recurringContribution" type="number" value="250" min="0" max="1000000000000" step="0.01" inputmode="decimal" aria-describedby="recurringContribution-error">
+              </div>
+              <span class="field-error" id="recurringContribution-error" aria-live="polite"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="step-card" aria-labelledby="step2-title">
+          <h3 class="step-title" id="step2-title"><span class="step-number">02</span>Quando versi</h3>
+          <p class="step-description">Scegli il ritmo dei versamenti e se ogni rata entra all’inizio o alla fine del relativo periodo.</p>
+          <div class="field-grid">
+            <div class="field">
+              <div class="label-row">
+                <label for="contributionFrequency">Frequenza</label>
+              </div>
+              <select class="standalone" id="contributionFrequency" name="contributionFrequency">
+                <option value="1">Mensile</option>
+                <option value="2">Bimestrale</option>
+                <option value="3">Trimestrale</option>
+                <option value="6">Semestrale</option>
+                <option value="12">Annuale</option>
+              </select>
+            </div>
+
+            <div class="field full" role="group" aria-labelledby="contributionTimingLabel">
+              <div class="label-row">
+                <span class="field-label" id="contributionTimingLabel">Momento del versamento</span>
+                <button class="help" type="button" aria-label="Informazioni sul momento del versamento" data-tip="A inizio periodo la prima rata è versata subito; a fine periodo la prima rata arriva dopo un intervallo completo.">i</button>
+              </div>
+              <div class="segmented">
+                <label><input type="radio" name="contributionTiming" value="start"><span>Inizio periodo</span></label>
+                <label><input type="radio" name="contributionTiming" value="end" checked><span>Fine periodo</span></label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="step-card" aria-labelledby="step3-title">
+          <h3 class="step-title" id="step3-title"><span class="step-number">03</span>Crescita e orizzonte</h3>
+          <p class="step-description">Indica il rendimento ipotizzato e per quanto tempo vuoi mantenere il piano.</p>
+          <div class="field-grid">
+            <div class="field">
+              <div class="label-row">
+                <label for="interestRate">Tasso di interesse</label>
+                <button class="help" type="button" aria-label="Informazioni sul tasso di interesse" data-tip="Il tasso viene convertito in un tasso mensile coerente prima di effettuare i calcoli.">i</button>
+              </div>
+              <div class="control-wrap" data-wrap="interestRate">
+                <input id="interestRate" name="interestRate" type="number" value="5" min="0" max="100" step="0.01" inputmode="decimal" aria-describedby="interestRate-error">
+                <span class="affix" aria-hidden="true">%</span>
+              </div>
+              <span class="field-error" id="interestRate-error" aria-live="polite"></span>
+            </div>
+
+            <div class="field">
+              <div class="label-row"><label for="ratePeriod">Periodicità del tasso</label></div>
+              <select class="standalone" id="ratePeriod" name="ratePeriod">
+                <option value="annual" selected>Annuale</option>
+                <option value="monthly">Mensile</option>
+              </select>
+            </div>
+
+            <div class="field full">
+              <div class="label-row">
+                <label for="rateConvention">Convenzione del tasso</label>
+                <button class="help" type="button" aria-label="Informazioni sulla convenzione del tasso" data-tip="Il tasso annuo effettivo usa la radice dodicesima. Solo il nominale annuo viene diviso per 12.">i</button>
+              </div>
+              <select class="standalone" id="rateConvention" name="rateConvention">
+                <option value="effective" selected>Effettivo</option>
+                <option value="nominal">Nominale annuo, convertibile mensilmente</option>
+              </select>
+              <span class="field-note" id="rateConventionNote">Il 5% annuo effettivo equivale a circa 0,4074% al mese.</span>
+            </div>
+
+            <div class="field">
+              <div class="label-row"><label for="duration">Durata</label></div>
+              <div class="control-wrap" data-wrap="duration">
+                <input id="duration" name="duration" type="number" value="10" min="1" max="1200" step="1" inputmode="numeric" aria-describedby="duration-error">
+              </div>
+              <span class="field-error" id="duration-error" aria-live="polite"></span>
+            </div>
+
+            <div class="field">
+              <div class="label-row"><label for="durationUnit">Unità della durata</label></div>
+              <select class="standalone" id="durationUnit" name="durationUnit">
+                <option value="years" selected>Anni</option>
+                <option value="months">Mesi</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="step-card" aria-labelledby="step4-title">
+          <h3 class="step-title" id="step4-title"><span class="step-number">04</span>Potere d’acquisto</h3>
+          <p class="step-description">L’inflazione non sottrae denaro dal conto: riduce ciò che, nel tempo, quel denaro può acquistare.</p>
+          <div class="field-grid one">
+            <div class="field">
+              <div class="label-row">
+                <label for="inflationRate">Inflazione annua ipotizzata</label>
+                <button class="help" type="button" aria-label="Informazioni sull'inflazione" data-tip="Serve a esprimere il risultato futuro in euro con il potere d’acquisto di oggi.">i</button>
+              </div>
+              <div class="control-wrap" data-wrap="inflationRate">
+                <input id="inflationRate" name="inflationRate" type="number" value="2" min="0" max="100" step="0.01" inputmode="decimal" aria-describedby="inflationRate-error">
+                <span class="affix" aria-hidden="true">%</span>
+              </div>
+              <span class="field-error" id="inflationRate-error" aria-live="polite"></span>
+              <span class="field-note">Il valore reale finale è espresso in euro di oggi.</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="validation-banner" id="validationBanner" role="alert">Correggi i campi evidenziati per aggiornare la simulazione.</div>
+    </form>
+
+    <section class="result-panel" id="results" aria-labelledby="results-title" aria-live="polite">
+      <h2 class="visually-hidden" id="results-title">Risultati della simulazione</h2>
+      <div class="result-lead">
+        <div class="lead-block">
+          <span class="result-kicker">Montante finale nominale</span>
+          <strong class="lead-value" data-result="nominal">—</strong>
+          <span class="result-caption">La somma futura risultante dal piano</span>
+        </div>
+        <div class="lead-block real">
+          <span class="result-kicker">Valore reale finale</span>
+          <strong class="lead-value" data-result="real">—</strong>
+          <span class="result-caption">Equivalente in euro con il potere d’acquisto di oggi</span>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="metric">
+          <span class="metric-label">Totale versato</span>
+          <strong class="metric-value" data-result="contributed">—</strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Interessi maturati</span>
+          <strong class="metric-value" data-result="interest">—</strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Riduzione del potere d’acquisto</span>
+          <strong class="metric-value" data-result="purchasingLoss">—</strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Tasso annuo equivalente</span>
+          <strong class="metric-value" data-result="annualEquivalent">—</strong>
+        </div>
+      </div>
+      <p class="interpretation" id="interpretation"><span class="dot" aria-hidden="true"></span><span>Inserisci valori validi per visualizzare l’interpretazione del risultato.</span></p>
+    </section>
+
+    <section class="chart-card" aria-labelledby="chart-title">
+      <div class="card-head">
+        <div>
+          <h2 id="chart-title">Come evolve il piano</h2>
+          <p>Capitale e interessi restano contabilmente separati. La linea mostra il potere d’acquisto dei soli versamenti, ipotizzando rendimento 0%.</p>
+        </div>
+        <div class="granularity">
+          <label for="granularity">Visualizzazione</label>
+          <select class="standalone" id="granularity" name="granularity">
+            <option value="auto" selected>Automatica</option>
+            <option value="monthly">Per mese</option>
+            <option value="quarterly">Per trimestre</option>
+            <option value="yearly">Per anno</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="legend" aria-label="Legenda interattiva del grafico">
+        <button class="legend-button" type="button" data-series="contributed" aria-pressed="true"><span class="legend-swatch" style="--swatch:#b8d8e8"></span>Capitale versato</button>
+        <button class="legend-button" type="button" data-series="interest" aria-pressed="true"><span class="legend-swatch" style="--swatch:#b7dcc8"></span>Interessi maturati</button>
+        <button class="legend-button" type="button" data-series="realZero" aria-pressed="true"><span class="legend-swatch line" style="--swatch:#a85d25"></span>Valore reale dei versamenti con rendimento 0%</button>
+      </div>
+
+      <div class="chart-wrap" id="chartWrap">
+        <canvas id="chart" tabindex="0" role="img" aria-label="Grafico dell'evoluzione del capitale. Usa le frecce sinistra e destra per esplorare i periodi."></canvas>
+        <div class="chart-tooltip" id="chartTooltip" role="status" aria-live="polite"></div>
+      </div>
+      <p class="chart-instruction">Passa il puntatore o tocca il grafico. Da tastiera, usa le frecce sinistra e destra.</p>
+    </section>
+
+    <section class="table-card" aria-labelledby="table-title">
+      <div class="card-head">
+        <div>
+          <h2 id="table-title">Riepilogo completo</h2>
+          <p>Parametri inseriti e risultati del calcolo nello stesso quadro.</p>
+        </div>
+      </div>
+      <table class="summary-table">
+        <tbody>
+          <tr><th scope="row">Capitale iniziale</th><td data-table-value="initialCapital">—</td></tr>
+          <tr><th scope="row">Versamento ricorrente</th><td data-table-value="recurringContribution">—</td></tr>
+          <tr><th scope="row">Frequenza dei versamenti</th><td data-table-value="frequency">—</td></tr>
+          <tr><th scope="row">Momento del versamento</th><td data-table-value="timing">—</td></tr>
+          <tr><th scope="row">Numero complessivo dei versamenti</th><td data-table-value="contributionCount">—</td></tr>
+          <tr><th scope="row">Durata in mesi</th><td data-table-value="months">—</td></tr>
+          <tr><th scope="row">Durata equivalente in anni</th><td data-table-value="years">—</td></tr>
+          <tr><th scope="row">Tasso inserito</th><td data-table-value="inputRate">—</td></tr>
+          <tr><th scope="row">Periodicità del tasso</th><td data-table-value="ratePeriod">—</td></tr>
+          <tr><th scope="row">Convenzione del tasso</th><td data-table-value="rateConvention">—</td></tr>
+          <tr><th scope="row">Tasso annuo equivalente</th><td data-table-value="annualEquivalent">—</td></tr>
+          <tr><th scope="row">Tasso mensile effettivo utilizzato</th><td data-table-value="monthlyRate">—</td></tr>
+          <tr><th scope="row">Inflazione annua ipotizzata</th><td data-table-value="inflation">—</td></tr>
+          <tr><th scope="row">Totale versato</th><td data-table-value="totalContributed">—</td></tr>
+          <tr><th scope="row">Interessi maturati</th><td data-table-value="interest">—</td></tr>
+          <tr><th scope="row">Montante finale nominale</th><td data-table-value="nominal">—</td></tr>
+          <tr><th scope="row">Valore finale reale</th><td data-table-value="real">—</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <details class="method-card" id="calculationDetails">
+      <summary>Mostra le convenzioni e i dettagli del calcolo</summary>
+      <div class="method-content">
+        <h3>Granularità e tassi</h3>
+        <p>Il calcolo avviene mese per mese, anche quando il grafico raggruppa i dati per trimestre o per anno. Se il tasso inserito è annuo effettivo:</p>
+        <span class="formula">tasso mensile = (1 + tasso annuo)^(1/12) − 1</span>
+        <p>Se il tasso è mensile effettivo:</p>
+        <span class="formula">tasso annuo equivalente = (1 + tasso mensile)^12 − 1</span>
+        <p>La divisione per 12 viene utilizzata esclusivamente selezionando “Nominale annuo, convertibile mensilmente”.</p>
+
+        <h3>Versamenti</h3>
+        <ul>
+          <li><strong>Inizio periodo:</strong> la prima rata viene versata al tempo zero e matura rendimento fin dal primo mese. Le rate successive arrivano all’inizio di ogni intervallo selezionato.</li>
+          <li><strong>Fine periodo:</strong> la prima rata viene versata al termine del primo intervallo completo e non matura rendimento prima di quella data.</li>
+          <li>Se la frequenza supera la durata, il versamento a inizio periodo avviene una volta; quello a fine periodo non avviene.</li>
+        </ul>
+
+        <h3>Inflazione</h3>
+        <span class="formula">valore reale finale = montante nominale / (1 + inflazione annua)^(mesi/12)</span>
+        <p>La “riduzione del potere d’acquisto” è la differenza tra il montante nominale e il suo valore reale espresso in euro di oggi. Non rappresenta una perdita nominale certa del capitale.</p>
+        <p>La linea del grafico tratta separatamente ogni versamento: ciascuna somma viene deflazionata soltanto per il tempo trascorso dal momento in cui è stata effettivamente versata.</p>
+      </div>
+    </details>
+  </main>
+
+  <footer class="shell">Simulazione a scopo informativo e didattico. Imposte, costi, volatilità e variazioni future dei tassi non sono considerate.</footer>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const FREQUENCY_LABELS = {
+        1: "Mensile",
+        2: "Bimestrale",
+        3: "Trimestrale",
+        6: "Semestrale",
+        12: "Annuale"
+      };
+
+      const DEFAULTS = Object.freeze({
+        initialCapital: 10000,
+        recurringContribution: 250,
+        contributionFrequency: 1,
+        contributionTiming: "end",
+        interestRate: 5,
+        ratePeriod: "annual",
+        rateConvention: "effective",
+        duration: 10,
+        durationUnit: "years",
+        inflationRate: 2
+      });
+
+      const LIMITS = Object.freeze({
+        amount: 1e12,
+        rate: 100,
+        inflation: 100,
+        months: 1200
+      });
+
+      function roundTiny(value) {
+        return Math.abs(value) < 1e-9 ? 0 : value;
+      }
+
+      function calculateFinancials(config) {
+        const months = config.durationMonths;
+        const frequency = config.contributionFrequency;
+        const inputRate = config.interestRate / 100;
+        const annualInflation = config.inflationRate / 100;
+
+        let monthlyRate;
+        let annualEquivalent;
+
+        // Converte il tasso inserito nel tasso mensile effettivo usato dal motore.
+        if (config.ratePeriod === "monthly") {
+          monthlyRate = inputRate;
+          annualEquivalent = Math.pow(1 + monthlyRate, 12) - 1;
+        } else if (config.rateConvention === "nominal") {
+          monthlyRate = inputRate / 12;
+          annualEquivalent = Math.pow(1 + monthlyRate, 12) - 1;
+        } else {
+          monthlyRate = Math.pow(1 + inputRate, 1 / 12) - 1;
+          annualEquivalent = inputRate;
+        }
+
+        const monthlyInflation = Math.pow(1 + annualInflation, 1 / 12) - 1;
+        let balance = config.initialCapital;
+        let totalContributed = config.initialCapital;
+        let contributionCount = 0;
+        let realZeroBalance = config.initialCapital;
+        const snapshots = [];
+
+        // Il piano viene sviluppato mese per mese; la frequenza decide soltanto
+        // in quali mesi applicare il versamento ricorrente.
+        for (let month = 1; month <= months; month += 1) {
+          const startTime = month - 1;
+          const hasRecurringContribution = config.recurringContribution > 0;
+          const isStartContribution = hasRecurringContribution && config.contributionTiming === "start" && startTime % frequency === 0;
+          const isEndContribution = hasRecurringContribution && config.contributionTiming === "end" && month % frequency === 0;
+
+          if (isStartContribution) {
+            balance += config.recurringContribution;
+            realZeroBalance += config.recurringContribution;
+            totalContributed += config.recurringContribution;
+            contributionCount += 1;
+          }
+
+          balance *= (1 + monthlyRate);
+          // La serie a rendimento zero conserva ogni flusso separato nel tempo:
+          // le somme già presenti perdono potere d'acquisto, la rata finale no.
+          realZeroBalance /= (1 + monthlyInflation);
+
+          if (isEndContribution) {
+            balance += config.recurringContribution;
+            realZeroBalance += config.recurringContribution;
+            totalContributed += config.recurringContribution;
+            contributionCount += 1;
+          }
+
+          const interest = roundTiny(balance - totalContributed);
+          snapshots.push({
+            month,
+            contributed: totalContributed,
+            interest,
+            nominal: balance,
+            realZero: realZeroBalance
+          });
+        }
+
+        const durationYears = months / 12;
+        const inflationFactor = Math.pow(1 + annualInflation, durationYears);
+        const finalReal = balance / inflationFactor;
+        const interestEarned = roundTiny(balance - totalContributed);
+
+        return {
+          months,
+          durationYears,
+          monthlyRate,
+          annualEquivalent,
+          monthlyInflation,
+          contributionCount,
+          totalContributed,
+          finalNominal: balance,
+          interestEarned,
+          finalReal,
+          purchasingPowerLoss: roundTiny(balance - finalReal),
+          snapshots
+        };
+      }
+
+      function validateConfig(raw) {
+        const errors = {};
+        const numericFields = ["initialCapital", "recurringContribution", "interestRate", "duration", "inflationRate"];
+
+        numericFields.forEach((field) => {
+          if (!Number.isFinite(raw[field])) errors[field] = "Inserisci un numero valido.";
+        });
+
+        if (!errors.initialCapital && (raw.initialCapital < 0 || raw.initialCapital > LIMITS.amount)) {
+          errors.initialCapital = "Inserisci un importo tra 0 e 1.000 miliardi di euro.";
+        }
+        if (!errors.recurringContribution && (raw.recurringContribution < 0 || raw.recurringContribution > LIMITS.amount)) {
+          errors.recurringContribution = "Inserisci un importo tra 0 e 1.000 miliardi di euro.";
+        }
+        if (!errors.interestRate && (raw.interestRate < 0 || raw.interestRate > LIMITS.rate)) {
+          errors.interestRate = "Inserisci un tasso compreso tra 0% e 100%.";
+        }
+        if (!errors.inflationRate && (raw.inflationRate < 0 || raw.inflationRate > LIMITS.inflation)) {
+          errors.inflationRate = "Inserisci un’inflazione compresa tra 0% e 100%.";
+        }
+
+        let durationMonths = NaN;
+        if (!errors.duration) {
+          if (!Number.isInteger(raw.duration) || raw.duration <= 0) {
+            errors.duration = "La durata deve essere un numero intero positivo.";
+          } else {
+            durationMonths = raw.durationUnit === "years" ? raw.duration * 12 : raw.duration;
+            if (durationMonths > LIMITS.months) errors.duration = "La durata massima è 100 anni o 1.200 mesi.";
+          }
+        }
+
+        if (raw.ratePeriod === "monthly" && raw.rateConvention === "nominal") {
+          errors.rateConvention = "Il tasso nominale è disponibile solo con periodicità annua.";
+        }
+
+        return { valid: Object.keys(errors).length === 0, errors, durationMonths };
+      }
+
+      // Espone il motore puro anche agli strumenti di verifica automatica.
+      globalThis.FinanceSimulator = Object.freeze({ calculateFinancials, validateConfig, DEFAULTS });
+
+      if (typeof document === "undefined") return;
+
+      const form = document.getElementById("calculatorForm");
+      const resetButton = document.getElementById("resetButton");
+      const results = document.getElementById("results");
+      const validationBanner = document.getElementById("validationBanner");
+      const granularitySelect = document.getElementById("granularity");
+      const ratePeriodSelect = document.getElementById("ratePeriod");
+      const rateConventionSelect = document.getElementById("rateConvention");
+      const rateConventionNote = document.getElementById("rateConventionNote");
+      const canvas = document.getElementById("chart");
+      const chartWrap = document.getElementById("chartWrap");
+      const tooltip = document.getElementById("chartTooltip");
+      const ctx = canvas.getContext("2d");
+
+      const euroFormatter = new Intl.NumberFormat("it-IT", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+      const compactEuroFormatter = new Intl.NumberFormat("it-IT", {
+        notation: "compact",
+        maximumFractionDigits: 1
+      });
+
+      const numberFormatter = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 2 });
+
+      let latestConfig = null;
+      let latestCalculation = null;
+      let chartPoints = [];
+      let pointPositions = [];
+      let selectedPointIndex = -1;
+      let resizeFrame = 0;
+      const seriesVisibility = { contributed: true, interest: true, realZero: true };
+
+      function parseNumber(id) {
+        const value = document.getElementById(id).value.trim();
+        return value === "" ? NaN : Number(value);
+      }
+
+      function readForm() {
+        return {
+          initialCapital: parseNumber("initialCapital"),
+          recurringContribution: parseNumber("recurringContribution"),
+          contributionFrequency: Number(document.getElementById("contributionFrequency").value),
+          contributionTiming: form.elements.contributionTiming.value,
+          interestRate: parseNumber("interestRate"),
+          ratePeriod: ratePeriodSelect.value,
+          rateConvention: rateConventionSelect.value,
+          duration: parseNumber("duration"),
+          durationUnit: document.getElementById("durationUnit").value,
+          inflationRate: parseNumber("inflationRate")
+        };
+      }
+
+      function formatEuro(value) {
+        return Number.isFinite(value) ? `€ ${euroFormatter.format(value)}` : "—";
+      }
+
+      function formatPercent(value, maxDigits = 4) {
+        if (!Number.isFinite(value)) return "—";
+        return new Intl.NumberFormat("it-IT", {
+          style: "percent",
+          minimumFractionDigits: 2,
+          maximumFractionDigits: maxDigits
+        }).format(value);
+      }
+
+      function setText(selector, value) {
+        const element = document.querySelector(selector);
+        if (element) element.textContent = value;
+      }
+
+      function setError(field, message) {
+        const error = document.getElementById(`${field}-error`);
+        const input = document.getElementById(field);
+        const wrap = document.querySelector(`[data-wrap="${field}"]`);
+        if (error) error.textContent = message || "";
+        if (input) input.setAttribute("aria-invalid", message ? "true" : "false");
+        if (wrap) wrap.classList.toggle("invalid", Boolean(message));
+      }
+
+      function showValidation(errors) {
+        ["initialCapital", "recurringContribution", "interestRate", "duration", "inflationRate"].forEach((field) => {
+          setError(field, errors[field] || "");
+        });
+        validationBanner.classList.toggle("visible", Object.keys(errors).length > 0);
+      }
+
+      function clearOutputs() {
+        document.querySelectorAll("[data-result], [data-table-value]").forEach((element) => {
+          element.textContent = "—";
+        });
+        results.classList.add("results-invalid");
+        document.getElementById("interpretation").innerHTML = '<span class="dot" aria-hidden="true"></span><span>Correggi i valori evidenziati per aggiornare la simulazione.</span>';
+        latestCalculation = null;
+        chartPoints = [];
+        selectedPointIndex = -1;
+        drawChart();
+      }
+
+      function updateRateConventionState() {
+        const monthly = ratePeriodSelect.value === "monthly";
+        if (monthly) {
+          rateConventionSelect.value = "effective";
+          rateConventionSelect.disabled = true;
+          rateConventionNote.textContent = "Un tasso mensile inserito è trattato come effettivo; viene composto per 12 mesi per ricavare l’equivalente annuo.";
+        } else {
+          rateConventionSelect.disabled = false;
+          rateConventionNote.textContent = rateConventionSelect.value === "nominal"
+            ? "Il tasso nominale annuo viene diviso per 12; il tasso annuo effettivo risultante sarà leggermente diverso."
+            : "Il tasso annuo effettivo viene convertito con la radice dodicesima, non diviso per 12.";
+        }
+      }
+
+      function updateResults(config, calculation) {
+        results.classList.remove("results-invalid");
+        setText('[data-result="nominal"]', formatEuro(calculation.finalNominal));
+        setText('[data-result="real"]', formatEuro(calculation.finalReal));
+        setText('[data-result="contributed"]', formatEuro(calculation.totalContributed));
+        setText('[data-result="interest"]', formatEuro(calculation.interestEarned));
+        setText('[data-result="purchasingLoss"]', formatEuro(calculation.purchasingPowerLoss));
+        setText('[data-result="annualEquivalent"]', formatPercent(calculation.annualEquivalent));
+
+        const realRatio = calculation.finalNominal === 0 ? 1 : calculation.finalReal / calculation.finalNominal;
+        const lossPercent = Math.max(0, 1 - realRatio);
+        const contributionPhrase = calculation.contributionCount === 1 ? "1 versamento ricorrente" : `${calculation.contributionCount} versamenti ricorrenti`;
+        document.getElementById("interpretation").innerHTML = `<span class="dot" aria-hidden="true"></span><span>In ${numberFormatter.format(calculation.durationYears)} anni, con <strong>${contributionPhrase}</strong>, il piano raggiunge <strong>${formatEuro(calculation.finalNominal)}</strong>. Con l’inflazione ipotizzata, il potere d’acquisto del montante risulta inferiore del <strong>${formatPercent(lossPercent, 2)}</strong>.</span>`;
+
+        const tableValues = {
+          initialCapital: formatEuro(config.initialCapital),
+          recurringContribution: formatEuro(config.recurringContribution),
+          frequency: FREQUENCY_LABELS[config.contributionFrequency],
+          timing: config.contributionTiming === "start" ? "Inizio periodo" : "Fine periodo",
+          contributionCount: numberFormatter.format(calculation.contributionCount),
+          months: numberFormatter.format(calculation.months),
+          years: numberFormatter.format(calculation.durationYears),
+          inputRate: `${numberFormatter.format(config.interestRate)}%`,
+          ratePeriod: config.ratePeriod === "annual" ? "Annuale" : "Mensile",
+          rateConvention: config.ratePeriod === "monthly" ? "Effettivo mensile" : (config.rateConvention === "nominal" ? "Nominale annuo" : "Effettivo annuo"),
+          annualEquivalent: formatPercent(calculation.annualEquivalent),
+          monthlyRate: formatPercent(calculation.monthlyRate, 6),
+          inflation: `${numberFormatter.format(config.inflationRate)}% annuo`,
+          totalContributed: formatEuro(calculation.totalContributed),
+          interest: formatEuro(calculation.interestEarned),
+          nominal: formatEuro(calculation.finalNominal),
+          real: formatEuro(calculation.finalReal)
+        };
+
+        Object.entries(tableValues).forEach(([key, value]) => {
+          setText(`[data-table-value="${key}"]`, value);
+        });
+      }
+
+      function getEffectiveGranularity(months) {
+        if (granularitySelect.value !== "auto") return granularitySelect.value;
+        if (months <= 24) return "monthly";
+        if (months <= 60) return "quarterly";
+        return "yearly";
+      }
+
+      function aggregateSnapshots(snapshots, granularity) {
+        const interval = granularity === "monthly" ? 1 : granularity === "quarterly" ? 3 : 12;
+        return snapshots.filter((snapshot, index) => snapshot.month % interval === 0 || index === snapshots.length - 1);
+      }
+
+      function periodLabel(month, granularity) {
+        if (granularity === "monthly") return `Mese ${month}`;
+        if (granularity === "quarterly" && month % 3 === 0) {
+          const quarter = Math.ceil(month / 3);
+          return `Trimestre ${quarter}`;
+        }
+        if (granularity === "yearly" && month % 12 === 0) return `Anno ${month / 12}`;
+        return `Mese ${month}`;
+      }
+
+      function tickLabel(month, granularity) {
+        if (granularity === "monthly") return `M${month}`;
+        if (granularity === "quarterly" && month % 3 === 0) return `T${Math.ceil(month / 3)}`;
+        if (granularity === "yearly" && month % 12 === 0) return `A${month / 12}`;
+        return `M${month}`;
+      }
+
+      function roundedRect(context, x, y, width, height, radius) {
+        const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+        context.beginPath();
+        context.roundRect(x, y, width, height, r);
+        context.fill();
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.max(1, Math.round(rect.width * ratio));
+        const height = Math.max(1, Math.round(rect.height * ratio));
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        return { width: rect.width, height: rect.height };
+      }
+
+      function drawChart() {
+        const { width, height } = resizeCanvas();
+        ctx.clearRect(0, 0, width, height);
+        pointPositions = [];
+
+        if (!latestCalculation || latestCalculation.snapshots.length === 0) {
+          ctx.fillStyle = "#5d7183";
+          ctx.font = "600 14px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Inserisci valori validi per visualizzare il grafico.", width / 2, height / 2);
+          return;
+        }
+
+        const granularity = getEffectiveGranularity(latestCalculation.months);
+        chartPoints = aggregateSnapshots(latestCalculation.snapshots, granularity);
+        const isMobile = width < 560;
+        const margin = { top: 22, right: isMobile ? 12 : 22, bottom: 48, left: isMobile ? 58 : 72 };
+        const plotWidth = Math.max(10, width - margin.left - margin.right);
+        const plotHeight = Math.max(10, height - margin.top - margin.bottom);
+
+        const values = [];
+        chartPoints.forEach((point) => {
+          const barTotal = (seriesVisibility.contributed ? point.contributed : 0) + (seriesVisibility.interest ? point.interest : 0);
+          values.push(Math.max(0, barTotal));
+          if (seriesVisibility.realZero) values.push(Math.max(0, point.realZero));
+        });
+        const rawMax = Math.max(1, ...values);
+        const magnitude = Math.pow(10, Math.floor(Math.log10(rawMax)));
+        const scaled = rawMax / magnitude;
+        const niceFactor = scaled <= 1 ? 1 : scaled <= 2 ? 2 : scaled <= 5 ? 5 : 10;
+        const maxValue = niceFactor * magnitude;
+
+        const yFor = (value) => margin.top + plotHeight - (Math.max(0, value) / maxValue) * plotHeight;
+        const step = plotWidth / chartPoints.length;
+        const barWidth = Math.max(1.5, Math.min(28, step * 0.62));
+
+        ctx.lineWidth = 1;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.font = `${isMobile ? 10 : 11}px system-ui, sans-serif`;
+        for (let tick = 0; tick <= 4; tick += 1) {
+          const value = (maxValue / 4) * tick;
+          const y = yFor(value);
+          ctx.strokeStyle = tick === 0 ? "#b8c7d2" : "#e4eaee";
+          ctx.beginPath();
+          ctx.moveTo(margin.left, y);
+          ctx.lineTo(width - margin.right, y);
+          ctx.stroke();
+          ctx.fillStyle = "#687c8c";
+          ctx.fillText(`€ ${compactEuroFormatter.format(value)}`, margin.left - 8, y);
+        }
+
+        // Le colonne restano contabilmente impilate: versato sotto, interessi sopra.
+        chartPoints.forEach((point, index) => {
+          const x = margin.left + step * index + step / 2;
+          let currentY = margin.top + plotHeight;
+
+          if (seriesVisibility.contributed && point.contributed > 0) {
+            const segmentHeight = (point.contributed / maxValue) * plotHeight;
+            ctx.fillStyle = "#b8d8e8";
+            roundedRect(ctx, x - barWidth / 2, currentY - segmentHeight, barWidth, segmentHeight + 0.5, Math.min(4, barWidth / 3));
+            currentY -= segmentHeight;
+          }
+
+          if (seriesVisibility.interest && point.interest > 0) {
+            const segmentHeight = (point.interest / maxValue) * plotHeight;
+            ctx.fillStyle = "#b7dcc8";
+            roundedRect(ctx, x - barWidth / 2, currentY - segmentHeight, barWidth, segmentHeight + 0.5, Math.min(4, barWidth / 3));
+            currentY -= segmentHeight;
+          }
+
+          pointPositions.push({ x, point, granularity });
+        });
+
+        if (seriesVisibility.realZero) {
+          ctx.beginPath();
+          chartPoints.forEach((point, index) => {
+            const x = pointPositions[index].x;
+            const y = yFor(point.realZero);
+            if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = "#a85d25";
+          ctx.lineWidth = 2.6;
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.stroke();
+        }
+
+        const maxLabels = isMobile ? 5 : 8;
+        const labelEvery = Math.max(1, Math.ceil(chartPoints.length / maxLabels));
+        ctx.fillStyle = "#687c8c";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.font = `${isMobile ? 10 : 11}px system-ui, sans-serif`;
+        chartPoints.forEach((point, index) => {
+          if (index % labelEvery === 0 || index === chartPoints.length - 1) {
+            ctx.fillText(tickLabel(point.month, granularity), pointPositions[index].x, margin.top + plotHeight + 11);
+          }
+        });
+
+        if (selectedPointIndex >= chartPoints.length) selectedPointIndex = chartPoints.length - 1;
+        if (selectedPointIndex >= 0) {
+          const selected = pointPositions[selectedPointIndex];
+          ctx.strokeStyle = "rgba(16,42,67,0.42)";
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(selected.x, margin.top);
+          ctx.lineTo(selected.x, margin.top + plotHeight);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      function showTooltip(index, clientX) {
+        if (index < 0 || index >= chartPoints.length) return;
+        selectedPointIndex = index;
+        const point = chartPoints[index];
+        const granularity = pointPositions[index]?.granularity || getEffectiveGranularity(latestCalculation.months);
+        tooltip.innerHTML = `
+          <div class="tooltip-title">${periodLabel(point.month, granularity)}</div>
+          <div class="tooltip-row"><span>Capitale versato</span><span>${formatEuro(point.contributed)}</span></div>
+          <div class="tooltip-row"><span>Interessi</span><span>${formatEuro(point.interest)}</span></div>
+          <div class="tooltip-row"><span>Montante nominale</span><span>${formatEuro(point.nominal)}</span></div>
+          <div class="tooltip-row"><span>Versamenti reali, rendimento 0%</span><span>${formatEuro(point.realZero)}</span></div>`;
+        tooltip.classList.add("visible");
+
+        const wrapRect = chartWrap.getBoundingClientRect();
+        const chartX = pointPositions[index]?.x || wrapRect.width / 2;
+        const targetX = Number.isFinite(clientX) ? clientX - wrapRect.left : chartX;
+        const tooltipWidth = Math.min(250, wrapRect.width - 24);
+        const left = Math.max(12, Math.min(wrapRect.width - tooltipWidth - 12, targetX + 12));
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = "14px";
+        drawChart();
+      }
+
+      function hideTooltip() {
+        tooltip.classList.remove("visible");
+        selectedPointIndex = -1;
+        drawChart();
+      }
+
+      function nearestPointIndex(clientX) {
+        if (!pointPositions.length) return -1;
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        let best = 0;
+        let distance = Infinity;
+        pointPositions.forEach((position, index) => {
+          const currentDistance = Math.abs(position.x - x);
+          if (currentDistance < distance) {
+            distance = currentDistance;
+            best = index;
+          }
+        });
+        return best;
+      }
+
+      function updateSimulation() {
+        updateRateConventionState();
+        const raw = readForm();
+        const validation = validateConfig(raw);
+        showValidation(validation.errors);
+        if (!validation.valid) {
+          clearOutputs();
+          return;
+        }
+
+        const config = { ...raw, durationMonths: validation.durationMonths };
+        const calculation = calculateFinancials(config);
+        const finiteResults = [calculation.finalNominal, calculation.finalReal, calculation.interestEarned, calculation.totalContributed].every(Number.isFinite);
+        if (!finiteResults) {
+          validationBanner.textContent = "I valori inseriti producono un risultato troppo grande. Riduci tasso, durata o importi.";
+          validationBanner.classList.add("visible");
+          clearOutputs();
+          return;
+        }
+
+        validationBanner.textContent = "Correggi i campi evidenziati per aggiornare la simulazione.";
+        latestConfig = config;
+        latestCalculation = calculation;
+        selectedPointIndex = -1;
+        tooltip.classList.remove("visible");
+        updateResults(config, calculation);
+        drawChart();
+      }
+
+      function restoreDefaults() {
+        document.getElementById("initialCapital").value = DEFAULTS.initialCapital;
+        document.getElementById("recurringContribution").value = DEFAULTS.recurringContribution;
+        document.getElementById("contributionFrequency").value = DEFAULTS.contributionFrequency;
+        form.elements.contributionTiming.value = DEFAULTS.contributionTiming;
+        document.getElementById("interestRate").value = DEFAULTS.interestRate;
+        ratePeriodSelect.value = DEFAULTS.ratePeriod;
+        rateConventionSelect.value = DEFAULTS.rateConvention;
+        document.getElementById("duration").value = DEFAULTS.duration;
+        document.getElementById("durationUnit").value = DEFAULTS.durationUnit;
+        document.getElementById("inflationRate").value = DEFAULTS.inflationRate;
+        granularitySelect.value = "auto";
+        Object.keys(seriesVisibility).forEach((key) => { seriesVisibility[key] = true; });
+        document.querySelectorAll(".legend-button").forEach((button) => button.setAttribute("aria-pressed", "true"));
+        updateSimulation();
+        document.getElementById("initialCapital").focus();
+      }
+
+      form.addEventListener("input", updateSimulation);
+      form.addEventListener("change", updateSimulation);
+      form.addEventListener("submit", (event) => event.preventDefault());
+      resetButton.addEventListener("click", restoreDefaults);
+      granularitySelect.addEventListener("change", () => {
+        selectedPointIndex = -1;
+        tooltip.classList.remove("visible");
+        drawChart();
+      });
+
+      document.querySelectorAll(".legend-button").forEach((button) => {
+        button.addEventListener("click", () => {
+          const series = button.dataset.series;
+          seriesVisibility[series] = !seriesVisibility[series];
+          button.setAttribute("aria-pressed", String(seriesVisibility[series]));
+          drawChart();
+        });
+      });
+
+      canvas.addEventListener("mousemove", (event) => showTooltip(nearestPointIndex(event.clientX), event.clientX));
+      canvas.addEventListener("mouseleave", hideTooltip);
+      canvas.addEventListener("click", (event) => showTooltip(nearestPointIndex(event.clientX), event.clientX));
+      canvas.addEventListener("touchstart", (event) => {
+        const touch = event.touches[0];
+        if (touch) showTooltip(nearestPointIndex(touch.clientX), touch.clientX);
+      }, { passive: true });
+
+      canvas.addEventListener("keydown", (event) => {
+        if (!chartPoints.length) return;
+        if (!["ArrowLeft", "ArrowRight", "Home", "End", "Escape"].includes(event.key)) return;
+        event.preventDefault();
+        if (event.key === "Escape") {
+          hideTooltip();
+          return;
+        }
+        if (event.key === "Home") selectedPointIndex = 0;
+        else if (event.key === "End") selectedPointIndex = chartPoints.length - 1;
+        else if (event.key === "ArrowLeft") selectedPointIndex = Math.max(0, selectedPointIndex <= 0 ? 0 : selectedPointIndex - 1);
+        else if (event.key === "ArrowRight") selectedPointIndex = Math.min(chartPoints.length - 1, selectedPointIndex < 0 ? 0 : selectedPointIndex + 1);
+        showTooltip(selectedPointIndex);
+      });
+
+      const resizeObserver = new ResizeObserver(() => {
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(drawChart);
+      });
+      resizeObserver.observe(chartWrap);
+
+      updateSimulation();
+    })();
+  </script>
+</body>
+</html>
